@@ -138,68 +138,69 @@
     .kpi-card { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 14px; text-align: center; }
     .kpi-val { font-size: 1.6rem; font-weight: 700; color: var(--navy); }
     .kpi-lbl { font-size: 0.82rem; color: var(--muted); }
-    
-.login-screen {
-  min-height: calc(100vh - 52px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f1f5f9;
-  padding: 20px;
-}
-.login-card {
-  width: 100%;
-  max-width: 390px;
-  background: #ffffff;
-  border-radius: 12px;
-  padding: 32px 28px;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
-  border: 1px solid #e2e8f0;
-}
-.login-card h2 {
-  margin: 0 0 6px;
-  font-size: 1.35rem;
-  color: #0b46a6;
-}
-.login-card p {
-  margin: 0 0 22px;
-  font-size: 0.85rem;
-  color: #64748b;
-}
-.login-card input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  margin-bottom: 14px;
-  font-size: 0.9rem;
-}
-.btn-login {
-  width: 100%;
-  padding: 11px;
-  background: #0b46a6;
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  font-weight: 700;
-  font-size: 0.92rem;
-  cursor: pointer;
-}
-.btn-login:hover { background: #08357d; }
-.login-error {
-  margin-top: 12px;
-  color: #dc2626;
-  font-size: 0.84rem;
-  font-weight: 600;
-  text-align: center;
-}
+
+    /* Pantalla de inicio de sesión */
+    .login-screen {
+      min-height: calc(100vh - 52px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f1f5f9;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 32px 28px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+    .login-card h2 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+      color: #0b46a6;
+    }
+    .login-card p {
+      margin: 0 0 22px;
+      font-size: 0.85rem;
+      color: #64748b;
+    }
+    .login-card input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+    .btn-login {
+      width: 100%;
+      padding: 11px;
+      background: #0b46a6;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .btn-login:hover { background: #08357d; }
+    .login-error {
+      margin-top: 12px;
+      color: #dc2626;
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
 
 <header>
   <div class="brand">SWUA</div>
-  <div class="user-box" id="headerUserBox" style="display:none;">
+  <div class="user-area" id="headerUserBox" style="display:none;">
     <span>USER</span>
     <span class="avatar">👤</span>
     <span id="headerUserName">Adm</span>
@@ -225,11 +226,7 @@
 </div>
 
 <!-- CONTENIDO PRINCIPAL (oculto hasta iniciar sesión) -->
-<div class="wrapper" id="appMain" style="display:none;">
-  <!-- ... aquí va todo tu bloque de tabs y panel que ya tienes ... -->
-</div>
-
-<div class="container">
+<div class="container" id="appMain" style="display:none;">
   <div class="tabs">
     <button class="tab-btn active" onclick="cambiarTab('cargar', this)">Cargar Archivos</button>
     <button class="tab-btn" onclick="cambiarTab('visor', this)">Visor de Archivos</button>
@@ -334,71 +331,67 @@
 </div>
 
 <script>
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyIVqZy9WmKim6RTfoOXJeaA5xSjTVF2e2GPi5PUlfDD2PGQlwsLoT3WxS4a-jQacVv/exec"; // <-- Reemplaza con tu URL /exec de Apps Script
-async function iniciarSesion() {
-  const usuario = document.getElementById("loginUsuario").value.trim();
-  const password = document.getElementById("loginPassword").value;
-  const errBox = document.getElementById("loginError");
-  const btn = document.getElementById("btnLogin");
-
-  if (!usuario || !password) {
-    errBox.textContent = "Ingrese su usuario y contraseña.";
-    return;
-  }
-
-  btn.disabled = true;
-  btn.textContent = "Verificando...";
-  errBox.textContent = "";
-
-  try {
-    const resp = await fetch(SCRIPT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ accion: "login", usuario, password })
-    });
-    const data = await resp.json();
-
-    if (!data.ok) throw new Error(data.error || "Credenciales inválidas.");
-
-    sessionStorage.setItem("swua_user", JSON.stringify(data));
-    mostrarSistema(data);
-  } catch (err) {
-    errBox.textContent = err.message;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Ingresar al Sistema";
-  }
-}
-
-function mostrarSistema(userData) {
-  document.getElementById("loginScreen").style.display = "none";
-  document.getElementById("appMain").style.display = "block";
-  document.getElementById("headerUserBox").style.display = "flex";
-  document.getElementById("headerUserName").textContent = userData.rol || userData.usuario;
-}
-
-function cerrarSesion() {
-  sessionStorage.removeItem("swua_user");
-  document.getElementById("appMain").style.display = "none";
-  document.getElementById("headerUserBox").style.display = "none";
-  document.getElementById("loginScreen").style.display = "flex";
-  document.getElementById("loginPassword").value = "";
-  document.getElementById("loginError").textContent = "";
-}
-
-// Mantener la sesión abierta si recargan la pestaña
-const sesionGuardada = sessionStorage.getItem("swua_user");
-if (sesionGuardada) mostrarSistema(JSON.parse(sesionGuardada));
-
-// Permitir presionar Enter en el campo de contraseña
-document.getElementById("loginPassword").addEventListener("keydown", e => {
-  if (e.key === "Enter") iniciarSesion();
-});
-
-  
-  
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyIVqZy9WmKim6RTfoOXJeaA5xSjTVF2e2GPi5PUlfDD2PGQlwsLoT3WxS4a-jQacVv/exec";
   let archivoSeleccionado = null;
   let datosDrive = { estructura: {}, archivos: [] };
+
+  async function iniciarSesion() {
+    const usuario = document.getElementById("loginUsuario").value.trim();
+    const password = document.getElementById("loginPassword").value;
+    const errBox = document.getElementById("loginError");
+    const btn = document.getElementById("btnLogin");
+
+    if (!usuario || !password) {
+      errBox.textContent = "Ingrese su usuario y contraseña.";
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Verificando...";
+    errBox.textContent = "";
+
+    try {
+      const resp = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ accion: "login", usuario, password })
+      });
+      const data = await resp.json();
+
+      if (!data.ok) throw new Error(data.error || "Credenciales inválidas.");
+
+      sessionStorage.setItem("swua_user", JSON.stringify(data));
+      mostrarSistema(data);
+    } catch (err) {
+      errBox.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Ingresar al Sistema";
+    }
+  }
+
+  function mostrarSistema(userData) {
+    document.getElementById("loginScreen").style.display = "none";
+    document.getElementById("appMain").style.display = "block";
+    document.getElementById("headerUserBox").style.display = "flex";
+    document.getElementById("headerUserName").textContent = userData.rol || userData.usuario;
+  }
+
+  function cerrarSesion() {
+    sessionStorage.removeItem("swua_user");
+    document.getElementById("appMain").style.display = "none";
+    document.getElementById("headerUserBox").style.display = "none";
+    document.getElementById("loginScreen").style.display = "flex";
+    document.getElementById("loginPassword").value = "";
+    document.getElementById("loginError").textContent = "";
+  }
+
+  const sesionGuardada = sessionStorage.getItem("swua_user");
+  if (sesionGuardada) mostrarSistema(JSON.parse(sesionGuardada));
+
+  document.getElementById("loginPassword").addEventListener("keydown", e => {
+    if (e.key === "Enter") iniciarSesion();
+  });
 
   function cambiarTab(nombre, btn) {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -408,7 +401,6 @@ document.getElementById("loginPassword").addEventListener("keydown", e => {
     if (nombre === "visor" || nombre === "reporte") cargarDatosDrive();
   }
 
-  // Drag & Drop y selección
   const dropzone = document.getElementById("dropzone");
   const fileInput = document.getElementById("fileInput");
   const fileInfo = document.getElementById("fileInfo");
@@ -430,7 +422,6 @@ document.getElementById("loginPassword").addEventListener("keydown", e => {
     fileInfo.textContent = `Archivo listo: ${file.name} (${kb} KB)`;
   }
 
-  // Guardar archivo en Drive
   document.getElementById("btnGuardar").addEventListener("click", () => {
     const area = document.getElementById("area").value.trim();
     const carpetaExistente = document.getElementById("carpetaExistente").value.trim();
@@ -490,7 +481,6 @@ document.getElementById("loginPassword").addEventListener("keydown", e => {
     reader.readAsDataURL(archivoSeleccionado);
   });
 
-  // Cargar archivos y estructura desde Drive
   async function cargarDatosDrive() {
     const tbody = document.getElementById("tablaVisor");
     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Actualizando desde Google Drive...</td></tr>';
