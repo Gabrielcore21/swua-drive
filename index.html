@@ -334,6 +334,68 @@
 </div>
 
 <script>
+
+async function iniciarSesion() {
+  const usuario = document.getElementById("loginUsuario").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  const errBox = document.getElementById("loginError");
+  const btn = document.getElementById("btnLogin");
+
+  if (!usuario || !password) {
+    errBox.textContent = "Ingrese su usuario y contraseña.";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Verificando...";
+  errBox.textContent = "";
+
+  try {
+    const resp = await fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ accion: "login", usuario, password })
+    });
+    const data = await resp.json();
+
+    if (!data.ok) throw new Error(data.error || "Credenciales inválidas.");
+
+    sessionStorage.setItem("swua_user", JSON.stringify(data));
+    mostrarSistema(data);
+  } catch (err) {
+    errBox.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Ingresar al Sistema";
+  }
+}
+
+function mostrarSistema(userData) {
+  document.getElementById("loginScreen").style.display = "none";
+  document.getElementById("appMain").style.display = "block";
+  document.getElementById("headerUserBox").style.display = "flex";
+  document.getElementById("headerUserName").textContent = userData.rol || userData.usuario;
+}
+
+function cerrarSesion() {
+  sessionStorage.removeItem("swua_user");
+  document.getElementById("appMain").style.display = "none";
+  document.getElementById("headerUserBox").style.display = "none";
+  document.getElementById("loginScreen").style.display = "flex";
+  document.getElementById("loginPassword").value = "";
+  document.getElementById("loginError").textContent = "";
+}
+
+// Mantener la sesión abierta si recargan la pestaña
+const sesionGuardada = sessionStorage.getItem("swua_user");
+if (sesionGuardada) mostrarSistema(JSON.parse(sesionGuardada));
+
+// Permitir presionar Enter en el campo de contraseña
+document.getElementById("loginPassword").addEventListener("keydown", e => {
+  if (e.key === "Enter") iniciarSesion();
+});
+
+  
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyLXy0K1cZePPBLIlpM3GpSW2s1gc7e2AKPgHgC9QNa4bUtZKfOv8FplZGjtzBR2Z9i/exec"; // <-- Reemplaza con tu URL /exec de Apps Script
   let archivoSeleccionado = null;
   let datosDrive = { estructura: {}, archivos: [] };
