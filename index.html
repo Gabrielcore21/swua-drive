@@ -199,13 +199,35 @@
 
 <header>
   <div class="brand">SWUA</div>
-  <div class="user-area">
+  <div class="user-box" id="headerUserBox" style="display:none;">
     <span>USER</span>
-    <div class="avatar">👤</div>
-    <span>Adm</span>
-    <button class="btn-salir" onclick="alert('Sesión cerrada.')">Salir</button>
+    <span class="avatar">👤</span>
+    <span id="headerUserName">Adm</span>
+    <button class="btn-salir" onclick="cerrarSesion()">Salir</button>
   </div>
 </header>
+
+<!-- PANTALLA DE INICIO DE SESIÓN -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <h2>Iniciar Sesión</h2>
+    <p>Ingrese sus credenciales asignadas para acceder al sistema.</p>
+
+    <label for="loginUsuario">Usuario</label>
+    <input type="text" id="loginUsuario" placeholder="Ej. rsanchez" autocomplete="username">
+
+    <label for="loginPassword">Contraseña</label>
+    <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password">
+
+    <button type="button" class="btn-login" id="btnLogin" onclick="iniciarSesion()">Ingresar al Sistema</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<!-- CONTENIDO PRINCIPAL (oculto hasta iniciar sesión) -->
+<div class="wrapper" id="appMain" style="display:none;">
+  <!-- ... aquí va todo tu bloque de tabs y panel que ya tienes ... -->
+</div>
 
 <div class="container">
   <div class="tabs">
