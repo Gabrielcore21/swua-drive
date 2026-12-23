@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SWUA — Gestión de Archivos en Google Drive</title>
+  <style>
+    :root {
+      --navy: #003da5;
+      --navy-dark: #002b75;
+      --blue-btn: #165df5;
+      --green-save: #a9e58c;
+      --green-save-hover: #92d871;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --bg: #ffffff;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: #f8fafc; color: var(--text); }
+
+    /* Barra superior azul */
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .brand { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.5px; }
+    .user-area { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; font-weight: 600; }
+    .avatar {
+      width: 30px; height: 30px; border-radius: 50%; background: #e2e8f0; color: #334155;
+      display: flex; align-items: center; justify-content: center; font-size: 0.85rem;
+    }
+    .btn-salir {
+      background: #f1f5f9; color: #0f172a; border: none; padding: 6px 14px;
+      border-radius: 4px; font-weight: 600; cursor: pointer;
+    }
+    .btn-salir:hover { background: #e2e8f0; }
+
+    /* Contenedor y pestañas */
+    .container { max-width: 960px; margin: 28px auto; padding: 0 16px; }
+    .tabs { display: flex; gap: 2px; margin-bottom: -1px; position: relative; z-index: 2; }
+    .tab-btn {
+      padding: 10px 18px;
+      border: 1px solid #334155;
+      border-bottom: 1px solid #334155;
+      border-radius: 8px 8px 0 0;
+      background: #fff;
+      font-size: 0.92rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: #e2e8f0; font-weight: 600; }
+
+    /* Panel principal */
+    .panel {
+      background: var(--bg);
+      border: 1px solid #334155;
+      padding: 26px 30px;
+      min-height: 440px;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    h2 { margin: 0 0 4px; font-size: 1.05rem; color: #002b75; }
+    .subtitle { margin: 0 0 20px; font-size: 0.88rem; color: var(--muted); }
+
+    label { display: block; font-size: 0.9rem; font-weight: 700; color: #002b75; margin-bottom: 6px; }
+    select, input[type="text"] {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #475569;
+      border-radius: 5px;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: #fff;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 18px; }
+    @media (max-width: 680px) { .row-2 { grid-template-columns: 1fr; } }
+
+    /* Zona de carga */
+    .dropzone {
+      margin-top: 24px;
+      border: 1px solid #334155;
+      padding: 40px 20px;
+      text-align: center;
+      background: #fff;
+      transition: background 0.2s;
+    }
+    .dropzone.dragover { background: #eff6ff; border: 2px dashed var(--blue-btn); }
+    .btn-upload {
+      background: var(--blue-btn);
+      color: #fff;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 5px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-upload:hover { background: #1049c7; }
+    .drop-hint { margin-top: 12px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+    .file-selected { margin-top: 10px; font-size: 0.88rem; color: #15803d; font-weight: 600; }
+
+    /* Botón guardar */
+    .save-wrap { text-align: center; margin-top: 20px; }
+    .btn-save {
+      width: 72%;
+      padding: 12px;
+      background: var(--green-save);
+      border: 1px solid #2563eb;
+      border-radius: 5px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.4px;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.18);
+      cursor: pointer;
+    }
+    .btn-save:hover:not(:disabled) { background: var(--green-save-hover); }
+    .btn-save:disabled { opacity: 0.65; cursor: not-allowed; }
+    .status { margin-top: 12px; text-align: center; font-size: 0.88rem; font-weight: 600; }
+
+    /* Tablas (Visor y Reporte) */
+    .toolbar { display: flex; gap: 10px; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+    th { background: #f1f5f9; color: #0f172a; }
+    .btn-link { color: var(--navy); font-weight: 600; text-decoration: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+    .kpi-card { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 14px; text-align: center; }
+    .kpi-val { font-size: 1.6rem; font-weight: 700; color: var(--navy); }
+    .kpi-lbl { font-size: 0.82rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">SWUA</div>
+  <div class="user-area">
+    <span>USER</span>
+    <div class="avatar">👤</div>
+    <span>Adm</span>
+    <button class="btn-salir" onclick="alert('Sesión cerrada.')">Salir</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="cambiarTab('cargar', this)">Cargar Archivos</button>
+    <button class="tab-btn" onclick="cambiarTab('visor', this)">Visor de Archivos</button>
+    <button class="tab-btn" onclick="cambiarTab('reporte', this)">Reporte de Archivos</button>
+  </div>
+
+  <div class="panel">
+    <!-- TAB 1: CARGAR ARCHIVOS -->
+    <div id="tab-cargar" class="tab-content active">
+      <h2>Carga de Archivos</h2>
+      <p class="subtitle">Seleccione la ubicación de los archivos</p>
+
+      <div style="max-width: 340px;">
+        <label for="area">Área de trabajo*</label>
+        <input type="text" id="area" list="listaAreas" placeholder="Administración - RRHH" value="Administración - RRHH">
+        <datalist id="listaAreas">
+          <option value="Administración - RRHH">
+          <option value="Logística">
+          <option value="Sistemas y TI">
+          <option value="Contabilidad">
+        </datalist>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label for="carpetaExistente">Seleccionar Carpeta*</label>
+          <input type="text" id="carpetaExistente" list="listaCarpetas" placeholder="Listas de Asistencia" value="Listas de Asistencia">
+          <datalist id="listaCarpetas">
+            <option value="Listas de Asistencia">
+            <option value="Informes">
+            <option value="Contratos">
+          </datalist>
+        </div>
+        <div>
+          <label for="nuevaCarpeta">Crear Carpeta</label>
+          <input type="text" id="nuevaCarpeta" placeholder="Nueva Carpeta (opcional)">
+        </div>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" hidden>
+        <button type="button" class="btn-upload" onclick="document.getElementById('fileInput').click()">
+          <span style="font-size:1.1rem;">+</span> SUBIR ARCHIVO
+        </button>
+        <div class="drop-hint">Arrastrar o hacer click en el botón subir archivo para cargar sus archivos</div>
+        <div class="file-selected" id="fileInfo"></div>
+      </div>
+
+      <div class="save-wrap">
+        <button class="btn-save" id="btnGuardar">GUARDAR ARCHIVO</button>
+      </div>
+      <div class="status" id="statusMsg"></div>
+    </div>
+
+    <!-- TAB 2: VISOR DE ARCHIVOS -->
+    <div id="tab-visor" class="tab-content">
+      <h2>Visor de Archivos</h2>
+      <p class="subtitle">Documentos almacenados actualmente en Google Drive</p>
+      <div class="toolbar">
+        <input type="text" id="buscarArchivo" placeholder="Filtrar por nombre, área o carpeta..." oninput="renderVisor()">
+        <button class="btn-upload" onclick="cargarDatosDrive()" style="white-space:nowrap;">↻ Actualizar</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Área</th>
+            <th>Carpeta</th>
+            <th>Archivo</th>
+            <th>Fecha</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody id="tablaVisor">
+          <tr><td colspan="5" style="text-align:center;">Cargando datos desde Drive...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- TAB 3: REPORTE DE ARCHIVOS -->
+    <div id="tab-reporte" class="tab-content">
+      <h2>Reporte de Archivos</h2>
+      <p class="subtitle">Resumen de almacenamiento por Área de trabajo y Carpeta</p>
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-val" id="kpiTotal">0</div><div class="kpi-lbl">Total de Archivos</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpiAreas">0</div><div class="kpi-lbl">Áreas de Trabajo</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpiPeso">0 MB</div><div class="kpi-lbl">Espacio Usado</div></div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Área de trabajo</th>
+            <th>Carpeta</th>
+            <th>Cantidad de Archivos</th>
+          </tr>
+        </thead>
+        <tbody id="tablaReporte">
+          <tr><td colspan="3" style="text-align:center;">Sin datos aún.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyLXy0K1cZePPBLIlpM3GpSW2s1gc7e2AKPgHgC9QNa4bUtZKfOv8FplZGjtzBR2Z9i/exec"; // <-- Reemplaza con tu URL /exec de Apps Script
+  let archivoSeleccionado = null;
+  let datosDrive = { estructura: {}, archivos: [] };
+
+  function cambiarTab(nombre, btn) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + nombre).classList.add("active");
+    if (nombre === "visor" || nombre === "reporte") cargarDatosDrive();
+  }
+
+  // Drag & Drop y selección
+  const dropzone = document.getElementById("dropzone");
+  const fileInput = document.getElementById("fileInput");
+  const fileInfo = document.getElementById("fileInfo");
+
+  dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+  dropzone.addEventListener("drop", e => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+    if (e.dataTransfer.files.length) seleccionarArchivo(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener("change", e => {
+    if (e.target.files.length) seleccionarArchivo(e.target.files[0]);
+  });
+
+  function seleccionarArchivo(file) {
+    archivoSeleccionado = file;
+    const kb = (file.size / 1024).toFixed(1);
+    fileInfo.textContent = `Archivo listo: ${file.name} (${kb} KB)`;
+  }
+
+  // Guardar archivo en Drive
+  document.getElementById("btnGuardar").addEventListener("click", () => {
+    const area = document.getElementById("area").value.trim();
+    const carpetaExistente = document.getElementById("carpetaExistente").value.trim();
+    const nuevaCarpeta = document.getElementById("nuevaCarpeta").value.trim();
+    const statusMsg = document.getElementById("statusMsg");
+    const btn = document.getElementById("btnGuardar");
+
+    if (!area || (!carpetaExistente && !nuevaCarpeta)) {
+      statusMsg.style.color = "#dc2626";
+      statusMsg.textContent = "Complete el Área de trabajo y la Carpeta destino.";
+      return;
+    }
+    if (!archivoSeleccionado) {
+      statusMsg.style.color = "#dc2626";
+      statusMsg.textContent = "Primero seleccione o arrastre un archivo.";
+      return;
+    }
+
+    btn.disabled = true;
+    statusMsg.style.color = "#003da5";
+    statusMsg.textContent = "Guardando archivo en Google Drive...";
+
+    const reader = new FileReader();
+    reader.onload = async function(evt) {
+      const base64 = evt.target.result.split(",")[1];
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            area,
+            carpetaExistente,
+            nuevaCarpeta,
+            fileName: archivoSeleccionado.name,
+            mimeType: archivoSeleccionado.type,
+            fileBase64: base64
+          })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          statusMsg.style.color = "#15803d";
+          statusMsg.innerHTML = `Guardado en <strong>${data.area} / ${data.carpeta}</strong> — <a href="${data.url}" target="_blank" class="btn-link">Ver en Drive ↗</a>`;
+          archivoSeleccionado = null;
+          fileInput.value = "";
+          fileInfo.textContent = "";
+          document.getElementById("nuevaCarpeta").value = "";
+        } else {
+          throw new Error(data.error);
+        }
+      } catch (err) {
+        statusMsg.style.color = "#dc2626";
+        statusMsg.textContent = "Error al guardar: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+    reader.readAsDataURL(archivoSeleccionado);
+  });
+
+  // Cargar archivos y estructura desde Drive
+  async function cargarDatosDrive() {
+    const tbody = document.getElementById("tablaVisor");
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Actualizando desde Google Drive...</td></tr>';
+    try {
+      const res = await fetch(SCRIPT_URL);
+      const data = await res.json();
+      if (data.ok) {
+        datosDrive = data;
+        actualizarDatalists();
+        renderVisor();
+        renderReporte();
+      }
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="5" style="color:#dc2626;text-align:center;">Error al conectar: ${err.message}</td></tr>`;
+    }
+  }
+
+  function actualizarDatalists() {
+    const areas = Object.keys(datosDrive.estructura || {});
+    if (areas.length) {
+      document.getElementById("listaAreas").innerHTML = areas.map(a => `<option value="${a}">`).join("");
+    }
+  }
+
+  function renderVisor() {
+    const q = document.getElementById("buscarArchivo").value.toLowerCase();
+    const tbody = document.getElementById("tablaVisor");
+    const filtrados = (datosDrive.archivos || []).filter(f =>
+      f.nombre.toLowerCase().includes(q) ||
+      f.area.toLowerCase().includes(q) ||
+      f.carpeta.toLowerCase().includes(q)
+    );
+    if (!filtrados.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No se encontraron archivos.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = filtrados.map(f => `
+      <tr>
+        <td>${f.area}</td>
+        <td>${f.carpeta}</td>
+        <td>${f.nombre}</td>
+        <td>${f.fecha}</td>
+        <td><a class="btn-link" href="${f.url}" target="_blank">Abrir ↗</a></td>
+      </tr>
+    `).join("");
+  }
+
+  function renderReporte() {
+    const archivos = datosDrive.archivos || [];
+    const totalKB = archivos.reduce((acc, f) => acc + (f.tamanoKB || 0), 0);
+    const conteo = {};
+    const areasSet = new Set();
+
+    archivos.forEach(f => {
+      areasSet.add(f.area);
+      const key = `${f.area}|||${f.carpeta}`;
+      conteo[key] = (conteo[key] || 0) + 1;
+    });
+
+    document.getElementById("kpiTotal").textContent = archivos.length;
+    document.getElementById("kpiAreas").textContent = areasSet.size;
+    document.getElementById("kpiPeso").textContent = (totalKB / 1024).toFixed(2) + " MB";
+
+    const tbody = document.getElementById("tablaReporte");
+    const keys = Object.keys(conteo);
+    if (!keys.length) {
+      tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">No hay archivos registrados.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = keys.map(k => {
+      const [area, carpeta] = k.split("|||");
+      return `<tr><td>${area}</td><td>${carpeta}</td><td><strong>${conteo[k]}</strong></td></tr>`;
+    }).join("");
+  }
+</script>
+</body>
+</html>
