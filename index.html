@@ -334,7 +334,7 @@
 </div>
 
 <script>
-
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyIVqZy9WmKim6RTfoOXJeaA5xSjTVF2e2GPi5PUlfDD2PGQlwsLoT3WxS4a-jQacVv/exec"; // <-- Reemplaza con tu URL /exec de Apps Script
 async function iniciarSesion() {
   const usuario = document.getElementById("loginUsuario").value.trim();
   const password = document.getElementById("loginPassword").value;
@@ -396,7 +396,7 @@ document.getElementById("loginPassword").addEventListener("keydown", e => {
 });
 
   
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyIVqZy9WmKim6RTfoOXJeaA5xSjTVF2e2GPi5PUlfDD2PGQlwsLoT3WxS4a-jQacVv/exec"; // <-- Reemplaza con tu URL /exec de Apps Script
+  
   let archivoSeleccionado = null;
   let datosDrive = { estructura: {}, archivos: [] };
 
